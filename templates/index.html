@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Depression Prediction</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            /* Light Theme - Soft & Professional */
+            --bg-color: #f0f4f8;
+            --container-bg: #ffffff;
+            --text-color: #2d3748;
+            --header-color: #1a202c;
+            --section-title-color: #4a5568;
+            --border-color: #e2e8f0;
+            --input-bg: #f7fafc;
+            --input-border: #cbd5e0;
+            --input-text: #2d3748;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+            --muted-text: #718096;
+            --primary-color: #3182ce;
+            --primary-hover: #2b6cb0;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme - Deep & Elegant */
+            --bg-color: #1a202c;
+            --container-bg: #2d3748;
+            --text-color: #e2e8f0;
+            --header-color: #f7fafc;
+            --section-title-color: #cbd5e0;
+            --border-color: #4a5568;
+            --input-bg: #1a202c;
+            --input-border: #4a5568;
+            --input-text: #e2e8f0;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --muted-text: #a0aec0;
+            --primary-color: #63b3ed;
+            --primary-hover: #4299e1;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .main-container {
+            max_width: 1200px;
+            margin: 30px auto;
+            background: var(--container-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px var(--shadow-color);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: var(--header-color);
+        }
+
+        .header p {
+            color: var(--muted-text) !important;
+        }
+
+        .section-title {
+            color: var(--section-title-color);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .form-control, .form-select {
+            background-color: var(--input-bg);
+            border-color: var(--input-border);
+            color: var(--input-text);
+            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--input-bg);
+            color: var(--input-text);
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+        .btn-predict {
+            width: 100%;
+            padding: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: transform 0.2s, background-color 0.3s;
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        .result-box {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .result-safe {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .result-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 50%;
+            transition: background-color 0.3s, color 0.3s;
+            z-index: 100;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--border-color);
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container main-container">
+    <button class="theme-toggle" id="themeToggle" title="Toggle Dark Mode">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <div class="header">
+        <h1><i class="fas fa-brain me-2"></i>Student Depression Prediction System</h1>
+        <p class="text-muted">Please enter the student's details below to assess the risk.</p>
+    </div>
+
+    <form action="/predict" method="POST">
+        <div class="row g-5">
+            <!-- Left Column: Personal & Academic Info -->
+            <div class="col-md-6">
+                <h4 class="section-title"><i class="fas fa-user-graduate me-2"></i>Personal & Academic Info</h4>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="gender" class="form-label">Gender</label>
+                        <select class="form-select" id="gender" name="gender" required>
+                            <option value="0">Male</option>
+                            <option value="1">Female</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="age" class="form-label">Age</label>
+                        <input type="number" class="form-control" id="age" name="age" min="1" max="100" value="20" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="degree" class="form-label">Degree</label>
+                    <select class="form-select" id="degree" name="degree" required>
+                        <option value="0">B.Pharm</option>
+                        <option value="1">BSc</option>
+                        <option value="2">BA</option>
+                        <option value="3">BCA</option>
+                        <option value="4">M.Tech</option>
+                        <option value="5">PhD</option>
+                        <option value="6">Class 12</option>
+                        <option value="7">B.Ed</option>
+                        <option value="8">LLB</option>
+                        <option value="9">BE</option>
+                        <option value="10">M.Ed</option>
+                        <option value="11">MSc</option>
+                        <option value="12">BHM</option>
+                        <option value="13">M.Pharm</option>
+                        <option value="14">MCA</option>
+                        <option value="15">MA</option>
+                        <option value="16">B.Com</option>
+                        <option value="17">MD</option>
+                        <option value="18">MBA</option>
+                        <option value="19">MBBS</option>
+                        <option value="20">M.Com</option>
+                        <option value="21">B.Arch</option>
+                        <option value="22">LLM</option>
+                        <option value="23">B.Tech</option>
+                        <option value="24">BBA</option>
+                        <option value="25">ME</option>
+                        <option value="26">MHM</option>
+                        <option value="27">Others</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="cgpa" class="form-label">CGPA (0.0 - 10.0)</label>
+                    <input type="number" class="form-control" id="cgpa" name="cgpa" min="0" max="10" step="0.01" value="7.5" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="academic_pressure" class="form-label">Academic Pressure</label>
+                    <select class="form-select" id="academic_pressure" name="academic_pressure" required>
+                        <option value="0">No Pressure</option>
+                        <option value="1">Very Low</option>
+                        <option value="2">Low</option>
+                        <option value="3" selected>Moderate</option>
+                        <option value="4">High</option>
+                        <option value="5">Very High</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="study_satisfaction" class="form-label">Study Satisfaction</label>
+                    <select class="form-select" id="study_satisfaction" name="study_satisfaction" required>
+                        <option value="0">No Satisfaction</option>
+                        <option value="1">Very Low</option>
+                        <option value="2">Low</option>
+                        <option value="3" selected>Moderate</option>
+                        <option value="4">High</option>
+                        <option value="5">Very High</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Right Column: Lifestyle & Mental Health -->
+            <div class="col-md-6">
+                <h4 class="section-title"><i class="fas fa-bed me-2"></i>Lifestyle & Mental Health</h4>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="sleep_duration" class="form-label">Sleep Duration</label>
+                        <select class="form-select" id="sleep_duration" name="sleep_duration" required>
+                            <option value="0">Less than 5 hours</option>
+                            <option value="1">5-6 hours</option>
+                            <option value="2" selected>7-8 hours</option>
+                            <option value="3">More than 8 hours</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="dietary_habits" class="form-label">Dietary Habits</label>
+                        <select class="form-select" id="dietary_habits" name="dietary_habits" required>
+                            <option value="0">Unhealthy</option>
+                            <option value="1" selected>Moderate</option>
+                            <option value="2">Healthy</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="work_study_hours" class="form-label">Work/Study Hours per Day</label>
+                    <input type="number" class="form-control" id="work_study_hours" name="work_study_hours" min="0" step="0.5" value="5.0" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="financial_stress" class="form-label">Financial Stress</label>
+                    <select class="form-select" id="financial_stress" name="financial_stress" required>
+                        <option value="0">No Stress</option>
+                        <option value="1">Very Low</option>
+                        <option value="2" selected>Low</option>
+                        <option value="3">Moderate</option>
+                        <option value="4">High</option>
+                        <option value="5">Very High</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="suicidal_thoughts" class="form-label">Have you ever had suicidal thoughts?</label>
+                    <select class="form-select" id="suicidal_thoughts" name="suicidal_thoughts" required>
+                        <option value="0">No</option>
+                        <option value="1">Yes</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="family_history" class="form-label">Family History of Mental Illness</label>
+                    <select class="form-select" id="family_history" name="family_history" required>
+                        <option value="0">No</option>
+                        <option value="1">Yes</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-predict" onclick="showLoading()">
+            <i class="fas fa-search me-2"></i>Predict Depression Risk
+        </button>
+    </form>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="mt-3 text-white">Analyzing Data...</h4>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function showLoading() {
+        // Only show if form is valid (browser validation will stop submission otherwise)
+        if(document.querySelector('form').checkValidity()) {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+    }
+
+    const toggleBtn = document.getElementById('themeToggle');
+    const icon = toggleBtn.querySelector('i');
+    const html = document.documentElement;
+
+    // Check local storage
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    html.setAttribute('data-theme', savedTheme);
+    updateIcon(savedTheme);
+
+    toggleBtn.addEventListener('click', () => {
+        const currentTheme = html.getAttribute('data-theme');
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        
+        html.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateIcon(newTheme);
+    });
+
+    function updateIcon(theme) {
+        if (theme === 'dark') {
+            icon.classList.remove('fa-moon');
+            icon.classList.add('fa-sun');
+        } else {
+            icon.classList.remove('fa-sun');
+            icon.classList.add('fa-moon');
+        }
+    }
+</script>
+</body>
+</html>
